@@ -1391,7 +1391,7 @@
 
         const firebaseConfig = getActiveFirebaseConfig();
         const cfgInput = document.getElementById('custom-firebase-config-input');
-        if (cfgInput && firebaseConfig && !(__firebase_config)) {
+        if (cfgInput && firebaseConfig && typeof __firebase_config === 'undefined') {
             cfgInput.value = JSON.stringify(firebaseConfig, null, 2);
         }
 
