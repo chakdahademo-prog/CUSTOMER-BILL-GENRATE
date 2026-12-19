@@ -1366,7 +1366,7 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'sp-enterprise-app';
 
         // GitHub Pages-e use korar jonno apnar nijer Firebase config ekhane bosiye dite paren:
-       const HARDCODED_FIREBASE_CONFIG = {
+        const HARDCODED_FIREBASE_CONFIG = {
             apiKey: "AIzaSyD0mYJf7m4bsJ8nRcl-0pRY7gG7Df6qgRw",
             authDomain: "sp-enterprise-7677b.firebaseapp.com",
             projectId: "sp-enterprise-7677b",
@@ -1374,15 +1374,8 @@
             messagingSenderId: "164180149776",
             appId: "1:164180149776:web:fff8ec71fe015889e12c95",
             measurementId: "G-XQ269T5L89"
-        }; = null;
+        };
         // Example:
-        // const HARDCODED_FIREBASE_CONFIG = {
-        //     apiKey: "AIza...",
-        //     authDomain: "your-project.firebaseapp.com",
-        //     projectId: "your-project",
-        //     appId: "1:123456:web:abcdef"
-        // };
-
         function getActiveFirebaseConfig() {
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 try { return JSON.parse(__firebase_config); } catch (e) {}
@@ -1578,7 +1571,7 @@
                     showToast('Signed in with Google!');
                 } catch (err) {
                     console.error('Google sign-in error:', err);
-                    showToast('Google Sign-In cancelled or blocked in preview.', 'error');
+                    showToast('Google Sign-In error: ' + (err.code || err.message), 'error');
                 }
             },
 
