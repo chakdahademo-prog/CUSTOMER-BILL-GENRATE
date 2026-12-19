@@ -419,6 +419,21 @@
                     </div>
                 </div>
 
+                <!-- Custom Firebase Config Setup (For GitHub Pages / Self-Hosting) -->
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2">
+                    <p class="text-xs font-bold text-indigo-900 flex items-center space-x-1.5">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        <span>Firebase Config Setup (GitHub Pages-er jonno)</span>
+                    </p>
+                    <p class="text-[11px] text-slate-600 leading-snug">
+                        Apnar Firebase Project Settings theke copy kora JSON config niche paste kore <strong>Save & Connect</strong> click korun.
+                    </p>
+                    <textarea id="custom-firebase-config-input" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full px-2.5 py-2 rounded-lg border border-indigo-200 bg-white text-[11px] font-mono outline-none focus:border-indigo-500"></textarea>
+                    <button type="button" onclick="window.cloudActions.saveCustomConfig()" class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                        Save & Connect Firebase
+                    </button>
+                </div>
+
                 <!-- Cloud Actions -->
                 <div class="space-y-2">
                     <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Cloud Controls</p>
@@ -1347,8 +1362,38 @@
         import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const CUSTOM_FB_CONFIG_KEY = 'sp_enterprise_firebase_config_v1';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sp-enterprise-app';
+
+        // GitHub Pages-e use korar jonno apnar nijer Firebase config ekhane bosiye dite paren:
+        const HARDCODED_FIREBASE_CONFIG = null;
+        // Example:
+        // const HARDCODED_FIREBASE_CONFIG = {
+        //     apiKey: "AIza...",
+        //     authDomain: "your-project.firebaseapp.com",
+        //     projectId: "your-project",
+        //     appId: "1:123456:web:abcdef"
+        // };
+
+        function getActiveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try { return JSON.parse(__firebase_config); } catch (e) {}
+            }
+            if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.apiKey) {
+                return HARDCODED_FIREBASE_CONFIG;
+            }
+            try {
+                const saved = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return null;
+        }
+
+        const firebaseConfig = getActiveFirebaseConfig();
+        const cfgInput = document.getElementById('custom-firebase-config-input');
+        if (cfgInput && firebaseConfig && !(__firebase_config)) {
+            cfgInput.value = JSON.stringify(firebaseConfig, null, 2);
+        }
 
         let app = null;
         let auth = null;
@@ -1537,6 +1582,26 @@
                     showToast('Signed out of Google account.');
                 } catch (err) {
                     console.error('Sign out error:', err);
+                }
+            },
+
+            saveCustomConfig() {
+                const raw = document.getElementById('custom-firebase-config-input').value.trim();
+                if (!raw) {
+                    showToast('Please paste your Firebase config JSON.', 'error');
+                    return;
+                }
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.apiKey || !parsed.projectId) {
+                        showToast('Invalid config! Must contain apiKey and projectId.', 'error');
+                        return;
+                    }
+                    localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+                    showToast('Config saved! Reloading to connect...');
+                    setTimeout(() => location.reload(), 800);
+                } catch (e) {
+                    showToast('Invalid JSON format. Check quotes and commas.', 'error');
                 }
             }
         };
