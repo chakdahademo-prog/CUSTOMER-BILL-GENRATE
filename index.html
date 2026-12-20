@@ -197,7 +197,7 @@
             <div class="p-3 border-t border-slate-800/80 bg-slate-950/40 space-y-2">
                 <div class="flex items-center justify-between text-[11px] px-2">
                     <span class="text-slate-400">POS Version</span>
-                    <span class="font-mono font-bold text-indigo-400">v2.6 Pro</span>
+                    <span class="font-mono font-bold text-indigo-400">v2.6.1 Pro</span>
                 </div>
                 <div class="flex items-center space-x-2 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px]">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -828,6 +828,30 @@
             'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
             '0000ae30-0000-1000-8000-00805f9b34fb'
         ];
+
+        const VIEW_META = {
+            dashboard: {
+                title: 'Dashboard',
+                subtitle: 'Daily sales summary, active coupons & recent bills'
+            },
+            'new-bill': {
+                title: 'New Bill (POS)',
+                subtitle: 'Generate itemized bills with next-purchase coupons'
+            },
+            redeem: {
+                title: 'Coupon Redeem',
+                subtitle: 'Verify and redeem customer coupons on their 2nd purchase'
+            },
+            history: {
+                title: 'Bill & Coupon History',
+                subtitle: 'Search, filter, share, reprint or export all records'
+            },
+            settings: {
+                title: 'Settings & Backup',
+                subtitle: 'Configure Bluetooth/USB thermal printers, paper size & data backup'
+            }
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             loadRecords();
             loadPrefs();
