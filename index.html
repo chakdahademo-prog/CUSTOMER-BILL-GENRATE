@@ -158,4 +158,1036 @@
                 <i data-lucide="ticket-check" class="w-4 h-4"></i>
                 <span>Coupon Redeem</span>
             </button>
-            <button onclick="switchTab('history')" id="tab-btn-history" class="flex-1 md:flex-none flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm
+            <button onclick="switchTab('history')" id="tab-btn-history" class="flex-1 md:flex-none flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>Bill & Coupon History</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: Notun Bill & Coupon -->
+        <section id="tab-new-bill" class="space-y-6">
+            <form id="bill-form" onsubmit="handleGenerateBillAndCoupon(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Customer & Itemized Bill -->
+                <div class="lg:col-span-8 space-y-5">
+                    
+                    <!-- Customer Info Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center space-x-2">
+                            <i data-lucide="user" class="w-4 h-4 text-indigo-600"></i>
+                            <span>Customer Details</span>
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name *</label>
+                                <input type="text" id="cust-name" required placeholder="e.g. Rahul Das" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number (10 digits) *</label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-2.5 text-slate-400 text-sm font-medium">+91</span>
+                                    <input type="tel" id="cust-mobile" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" class="w-full pl-11 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-mono">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Bill Date & Time</label>
+                                <input type="text" id="bill-datetime" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm font-medium outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Itemized Product / Service Table Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                                <i data-lucide="shopping-bag" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Product / Service Details</span>
+                            </h2>
+                            <button type="button" onclick="addItemRow()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Add Item</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[680px]">
+                                <thead>
+                                    <tr class="text-[11px] font-bold text-slate-500 uppercase border-b border-slate-200">
+                                        <th class="pb-2.5 pr-2">Product / Service & Warranty</th>
+                                        <th class="pb-2.5 px-2 w-24">Qty</th>
+                                        <th class="pb-2.5 px-2 w-32">Rate (₹)</th>
+                                        <th class="pb-2.5 px-2 w-28 text-right">Amount (₹)</th>
+                                        <th class="pb-2.5 pl-2 w-10"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="items-container" class="divide-y divide-slate-100">
+                                    <!-- Dynamic rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- General Warranty Terms / Note -->
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center space-x-1.5">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>General Warranty Terms / Note <span class="font-normal text-slate-400">(Optional)</span></span>
+                            </label>
+                            <textarea id="bill-warranty-note" rows="2" placeholder="e.g. Physical damage / water damage not covered. Bill must be shown for warranty claim." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-xs"></textarea>
+                        </div>
+
+                        <!-- Bill Summary Calculation -->
+                        <div class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Mode</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="payment-mode" value="Cash" checked class="peer sr-only">
+                                        <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-all">Cash</div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="payment-mode" value="UPI" class="peer sr-only">
+                                        <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-all">UPI</div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="payment-mode" value="Online" class="peer sr-only">
+                                        <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition-all">Online</div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 rounded-xl p-3.5 space-y-2 text-sm">
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Subtotal</span>
+                                    <span id="bill-subtotal" class="font-semibold">₹0.00</span>
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600">
+                                    <span>Extra Discount (₹)</span>
+                                    <input type="number" id="extra-discount" value="0" min="0" step="any" oninput="recalculateBill()" class="w-24 text-right px-2 py-1 rounded-lg border border-slate-300 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
+                                </div>
+                                <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                                    <span>Final Payable</span>
+                                    <span id="bill-grand-total" class="text-indigo-700">₹0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Next Purchase Coupon Settings & Submit -->
+                <div class="lg:col-span-4 space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                            <i data-lucide="ticket-percent" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Next Purchase Coupon</span>
+                        </h2>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Coupon Code (Auto / Custom)</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="coupon-code-input" required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-mono font-bold uppercase text-indigo-700 bg-indigo-50/40">
+                                <button type="button" onclick="setRandomCouponCode()" title="Regenerate Code" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Discount Type</label>
+                                <select id="coupon-discount-type" onchange="updateDiscountPlaceholder()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:border-indigo-500 outline-none">
+                                    <option value="fixed">Flat ₹ Off</option>
+                                    <option value="percent">% Percent Off</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label id="coupon-value-label" class="block text-xs font-semibold text-slate-600 mb-1">Discount (₹) *</label>
+                                <input type="number" id="coupon-discount-value" required min="1" step="any" value="50" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-indigo-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Validity Period (Days) *</label>
+                            <div class="flex flex-wrap gap-1.5 mb-2">
+                                <button type="button" onclick="setValidity(7)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700">7 Days</button>
+                                <button type="button" onclick="setValidity(15)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700">15 Days</button>
+                                <button type="button" onclick="setValidity(30)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700">30 Days</button>
+                            </div>
+                            <input type="number" id="coupon-validity-days" required min="1" max="365" value="15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Min. 2nd Purchase Amount (₹) <span class="font-normal text-slate-400">(Optional)</span></label>
+                            <input type="number" id="coupon-min-purchase" min="0" step="any" value="200" placeholder="0 for no minimum" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 outline-none">
+                        </div>
+
+                        <!-- Thermal Printer Quick Preference -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                    <span>Thermal Paper Size</span>
+                                </span>
+                                <select id="thermal-paper-size-main" onchange="setThermalPaperSize(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 outline-none">
+                                    <option value="80mm">80mm (3 inch)</option>
+                                    <option value="58mm">58mm (2 inch)</option>
+                                    <option value="A4">A4 / Standard</option>
+                                </select>
+                            </div>
+                            <label class="flex items-center space-x-2 cursor-pointer text-xs text-slate-600 select-none">
+                                <input type="checkbox" id="auto-thermal-print-chk" onchange="saveThermalPrefs()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>Bill generate holei <strong>Auto Thermal Print</strong> hobe</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center space-x-2 transition-all active:scale-[0.99]">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Bill & Coupon Generate Korun</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- TAB 2: Coupon Redeem -->
+        <section id="tab-redeem" class="hidden max-w-3xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h2 class="text-lg font-bold text-slate-900 mb-1">Coupon Redeem (2nd Purchase)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mb-4">Customer-er Coupon Code (e.g., SP-XXXX) ba 10-digit Mobile Number diye check korun.</p>
+
+                <form onsubmit="handleRedeemSearch(event)" class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-3"></i>
+                        <input type="text" id="redeem-search-input" required placeholder="Enter Coupon Code or Mobile Number..." class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-mono uppercase">
+                    </div>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm flex items-center justify-center space-x-2">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Check Status</span>
+                    </button>
+                </form>
+            </div>
+
+            <div id="redeem-results" class="space-y-4"></div>
+        </section>
+
+        <!-- TAB 3: History & Reports -->
+        <section id="tab-history" class="hidden space-y-5">
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Total Bills</p>
+                    <h3 id="kpi-total-bills" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-indigo-600">Total Sales (₹)</p>
+                    <h3 id="kpi-total-sales" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-1">₹0</h3>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-emerald-600">Active Coupons</p>
+                    <h3 id="kpi-active-coupons" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</h3>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-medium text-blue-600">Redeemed Coupons</p>
+                    <h3 id="kpi-redeemed-coupons" class="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-1">0</h3>
+                </div>
+            </div>
+
+            <!-- Filter & Export Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                    <div class="relative flex-1 max-w-sm">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                        <input type="text" id="history-search" oninput="renderHistoryTable()" placeholder="Search Bill No, Code, Name, Mobile..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="history-filter-pills">
+                        <button onclick="setHistoryFilter('all', this)" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All</button>
+                        <button onclick="setHistoryFilter('active', this)" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">Active</button>
+                        <button onclick="setHistoryFilter('redeemed', this)" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700">Redeemed</button>
+                        <button onclick="setHistoryFilter('expired', this)" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700">Expired</button>
+                    </div>
+                </div>
+
+                <button onclick="exportToCSV()" class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors shrink-0">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export CSV</span>
+                </button>
+            </div>
+
+            <!-- Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="px-4 py-3.5">Bill No / Date</th>
+                                <th class="px-4 py-3.5">Customer</th>
+                                <th class="px-4 py-3.5">Items Summary</th>
+                                <th class="px-4 py-3.5">Total</th>
+                                <th class="px-4 py-3.5">Coupon & Status</th>
+                                <th class="px-4 py-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Receipt / Thermal Print Modal -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden my-auto">
+            <!-- Modal Toolbar (hidden during print) -->
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between no-print">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                    <span class="text-sm font-bold">Bill & Coupon Receipt</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <select id="thermal-paper-size-modal" onchange="setThermalPaperSize(this.value)" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-white outline-none">
+                        <option value="80mm">80mm</option>
+                        <option value="58mm">58mm</option>
+                        <option value="A4">A4</option>
+                    </select>
+                    <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable Receipt Area -->
+            <div class="p-4 max-h-[65vh] overflow-y-auto bg-slate-50 flex justify-center">
+                <div id="printable-receipt" class="thermal-80 bg-white border border-slate-200 rounded-xl p-4 w-full max-w-[340px] text-slate-900 font-mono text-xs leading-relaxed shadow-sm">
+                    <!-- Dynamic receipt HTML injected here -->
+                </div>
+            </div>
+
+            <!-- Modal Action Buttons (hidden during print) -->
+            <div class="p-4 bg-white border-t border-slate-200 grid grid-cols-2 gap-2.5 no-print">
+                <button onclick="printReceipt()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print Receipt</span>
+                </button>
+                <button onclick="shareCurrentBillWhatsApp()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>WhatsApp Bill</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Local Backup / Restore Modal -->
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center space-x-2">
+                    <i data-lucide="database" class="w-5 h-5 text-indigo-600"></i>
+                    <span>Data Backup & Restore</span>
+                </h3>
+                <button onclick="closeCloudModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600">
+                Shob bill o coupon apnar browser-er <strong>Local Storage</strong>-e safe ache. Regular backup JSON file download kore rakhun.
+            </p>
+            <div class="grid grid-cols-1 gap-2.5">
+                <button onclick="downloadBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center space-x-2">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download Backup (.json)</span>
+                </button>
+                <label class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center space-x-2 cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Restore Backup (.json)</span>
+                    <input type="file" accept=".json" class="hidden" onchange="restoreBackupJSON(event)">
+                </label>
+                <button onclick="clearAllDataConfirm()" class="w-full py-2 px-4 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center justify-center space-x-2 mt-2">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Clear All Local Data</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2 no-print"></div>
+
+    <!-- Application JavaScript -->
+    <script>
+        const STORAGE_KEY = 'sp_narur_billing_v1';
+        const PREFS_KEY = 'sp_narur_thermal_prefs_v1';
+
+        let records = [];
+        let historyFilter = 'all';
+        let currentReceiptRecord = null;
+        let serialPort = null;
+        let serialWriter = null;
+        let thermalPrefs = { paperSize: '80mm', autoPrint: false };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            loadThermalPrefs();
+            updateClock();
+            setInterval(updateClock, 1000);
+            setRandomCouponCode();
+            addItemRow();
+            updateKPIs();
+            renderHistoryTable();
+            if (window.lucide) lucide.createIcons();
+        });
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                records = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                records = [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            updateKPIs();
+        }
+
+        function loadThermalPrefs() {
+            try {
+                const raw = localStorage.getItem(PREFS_KEY);
+                if (raw) thermalPrefs = { ...thermalPrefs, ...JSON.parse(raw) };
+            } catch (e) {}
+            const selMain = document.getElementById('thermal-paper-size-main');
+            const selModal = document.getElementById('thermal-paper-size-modal');
+            const chk = document.getElementById('auto-thermal-print-chk');
+            if (selMain) selMain.value = thermalPrefs.paperSize;
+            if (selModal) selModal.value = thermalPrefs.paperSize;
+            if (chk) chk.checked = !!thermalPrefs.autoPrint;
+            applyPaperSizeCSS(thermalPrefs.paperSize);
+        }
+
+        function saveThermalPrefs() {
+            const chk = document.getElementById('auto-thermal-print-chk');
+            thermalPrefs.autoPrint = chk ? chk.checked : false;
+            localStorage.setItem(PREFS_KEY, JSON.stringify(thermalPrefs));
+        }
+
+        function setThermalPaperSize(size) {
+            thermalPrefs.paperSize = size;
+            localStorage.setItem(PREFS_KEY, JSON.stringify(thermalPrefs));
+            const selMain = document.getElementById('thermal-paper-size-main');
+            const selModal = document.getElementById('thermal-paper-size-modal');
+            if (selMain) selMain.value = size;
+            if (selModal) selModal.value = size;
+            applyPaperSizeCSS(size);
+        }
+
+        function applyPaperSizeCSS(size) {
+            const styleEl = document.getElementById('dynamic-print-page-style');
+            const receiptEl = document.getElementById('printable-receipt');
+            if (receiptEl) {
+                receiptEl.classList.remove('thermal-58', 'thermal-80', 'standard-a4');
+                if (size === '58mm') receiptEl.classList.add('thermal-58');
+                else if (size === 'A4') receiptEl.classList.add('standard-a4');
+                else receiptEl.classList.add('thermal-80');
+            }
+            if (styleEl) {
+                const pageSize = size === '58mm' ? '58mm auto' : (size === 'A4' ? 'A4 portrait' : '80mm auto');
+                const margin = size === 'A4' ? '10mm' : '2mm';
+                styleEl.textContent = `@media print { @page { size: ${pageSize}; margin: ${margin}; } }`;
+            }
+        }
+
+        // --- Live Clock ---
+        function updateClock() {
+            const now = new Date();
+            const formatted = now.toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+            });
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = formatted;
+            const dtInput = document.getElementById('bill-datetime');
+            if (dtInput) {
+                dtInput.value = now.toLocaleString('en-IN', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit', hour12: true
+                });
+            }
+        }
+
+        // --- Tab Switching ---
+        function switchTab(tab) {
+            ['new-bill', 'redeem', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    btn.className = 'flex-1 md:flex-none flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+                } else {
+                    btn.className = 'flex-1 md:flex-none flex items-center justify-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+                }
+            });
+            if (tab === 'history') {
+                updateKPIs();
+                renderHistoryTable();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- Toast Notifications ---
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-enter px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center space-x-2 ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        // --- Item Rows ---
+        function addItemRow() {
+            const tbody = document.getElementById('items-container');
+            const tr = document.createElement('tr');
+            tr.className = 'item-row';
+            tr.innerHTML = `
+                <td class="py-2.5 pr-2 space-y-1.5">
+                    <input type="text" required placeholder="Item / Service name (e.g. Earbuds, Xerox)" class="item-name w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 outline-none text-xs font-medium">
+                    <input type="text" placeholder="Warranty (Optional, e.g. 6 Months)" class="item-warranty w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:border-indigo-500 outline-none text-[11px]">
+                </td>
+                <td class="py-2.5 px-2 align-top">
+                    <input type="number" min="1" step="any" value="1" oninput="recalculateBill()" class="item-qty w-full px-2.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 outline-none text-xs font-semibold text-center">
+                </td>
+                <td class="py-2.5 px-2 align-top">
+                    <input type="number" min="0" step="any" value="0" oninput="recalculateBill()" class="item-rate w-full px-2.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 outline-none text-xs font-semibold text-right">
+                </td>
+                <td class="py-2.5 px-2 align-top text-right font-mono text-xs font-bold text-slate-800 pt-4 item-amount">₹0.00</td>
+                <td class="py-2.5 pl-2 align-top pt-3 text-right">
+                    <button type="button" onclick="removeItemRow(this)" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Remove">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function removeItemRow(btn) {
+            const rows = document.querySelectorAll('.item-row');
+            if (rows.length <= 1) {
+                showToast('Kompokkhe 1-ta item thakte hobe', 'error');
+                return;
+            }
+            btn.closest('tr').remove();
+            recalculateBill();
+        }
+
+        function recalculateBill() {
+            let subtotal = 0;
+            document.querySelectorAll('.item-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+                const amt = qty * rate;
+                subtotal += amt;
+                row.querySelector('.item-amount').textContent = `₹${amt.toFixed(2)}`;
+            });
+            const extraDiscount = parseFloat(document.getElementById('extra-discount').value) || 0;
+            const grandTotal = Math.max(0, subtotal - extraDiscount);
+            document.getElementById('bill-subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+            document.getElementById('bill-grand-total').textContent = `₹${grandTotal.toFixed(2)}`;
+            return { subtotal, extraDiscount, grandTotal };
+        }
+
+        // --- Coupon Helpers ---
+        function setRandomCouponCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'SP-';
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            document.getElementById('coupon-code-input').value = code;
+        }
+
+        function updateDiscountPlaceholder() {
+            const type = document.getElementById('coupon-discount-type').value;
+            const label = document.getElementById('coupon-value-label');
+            label.textContent = type === 'percent' ? 'Discount (%) *' : 'Discount (₹) *';
+        }
+
+        function setValidity(days) {
+            document.getElementById('coupon-validity-days').value = days;
+        }
+
+        function getCouponStatus(rec) {
+            if (rec.coupon.redeemed) return 'redeemed';
+            if (new Date() > new Date(rec.coupon.expiryISO)) return 'expired';
+            return 'active';
+        }
+
+        function generateBillNumber() {
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const seq = String(records.length + 1).padStart(3, '0');
+            return `SP${yy}${mm}-${seq}`;
+        }
+
+        // --- Generate Bill & Coupon ---
+        function handleGenerateBillAndCoupon(e) {
+            e.preventDefault();
+            const name = document.getElementById('cust-name').value.trim();
+            const mobile = document.getElementById('cust-mobile').value.trim();
+            const warrantyNote = document.getElementById('bill-warranty-note').value.trim();
+            const paymentMode = document.querySelector('input[name="payment-mode"]:checked')?.value || 'Cash';
+
+            const items = [];
+            document.querySelectorAll('.item-row').forEach(row => {
+                const iName = row.querySelector('.item-name').value.trim();
+                const iWar = row.querySelector('.item-warranty').value.trim();
+                const iQty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const iRate = parseFloat(row.querySelector('.item-rate').value) || 0;
+                if (iName && iQty > 0) {
+                    items.push({ name: iName, warranty: iWar, qty: iQty, rate: iRate, amount: iQty * iRate });
+                }
+            });
+
+            if (items.length === 0) {
+                showToast('Dayakore অন্তত 1-ta product/service din', 'error');
+                return;
+            }
+
+            const { subtotal, extraDiscount, grandTotal } = recalculateBill();
+            const code = document.getElementById('coupon-code-input').value.trim().toUpperCase();
+            if (records.some(r => r.coupon.code === code)) {
+                showToast('Ei coupon code agei use hoyeche, refresh korun', 'error');
+                return;
+            }
+
+            const dType = document.getElementById('coupon-discount-type').value;
+            const dVal = parseFloat(document.getElementById('coupon-discount-value').value) || 0;
+            const vDays = parseInt(document.getElementById('coupon-validity-days').value, 10) || 15;
+            const minPurchase = parseFloat(document.getElementById('coupon-min-purchase').value) || 0;
+
+            const now = new Date();
+            const expiry = new Date(now.getTime() + vDays * 24 * 60 * 60 * 1000);
+            expiry.setHours(23, 59, 59, 999);
+
+            const record = {
+                id: Date.now().toString(),
+                billNo: generateBillNumber(),
+                createdAtISO: now.toISOString(),
+                customer: { name, mobile },
+                items,
+                warrantyNote,
+                paymentMode,
+                subtotal,
+                extraDiscount,
+                grandTotal,
+                coupon: {
+                    code,
+                    discountType: dType,
+                    discountValue: dVal,
+                    validityDays: vDays,
+                    expiryISO: expiry.toISOString(),
+                    minPurchase,
+                    redeemed: false,
+                    redeemedAtISO: null
+                }
+            };
+
+            records.unshift(record);
+            saveData();
+            renderHistoryTable();
+            showToast('Bill & Coupon successfully toiri hoyeche!', 'success');
+
+            openReceiptModal(record);
+
+            if (thermalPrefs.autoPrint) {
+                setTimeout(() => printReceipt(), 400);
+            }
+
+            // Reset form for next bill
+            document.getElementById('bill-form').reset();
+            document.getElementById('items-container').innerHTML = '';
+            addItemRow();
+            setRandomCouponCode();
+            recalculateBill();
+        }
+
+        // --- Receipt Modal & Printing ---
+        function formatDateShort(iso) {
+            return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatDateTime(iso) {
+            return new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function openReceiptModal(record) {
+            currentReceiptRecord = record;
+            const container = document.getElementById('printable-receipt');
+            applyPaperSizeCSS(thermalPrefs.paperSize);
+
+            const couponText = record.coupon.discountType === 'percent'
+                ? `${record.coupon.discountValue}% OFF`
+                : `₹${record.coupon.discountValue} OFF`;
+
+            const itemsHtml = record.items.map(it => `
+                <div class="flex justify-between gap-2 py-1 border-b border-dotted border-slate-300">
+                    <div class="flex-1">
+                        <div class="font-bold">${escapeHtml(it.name)}</div>
+                        ${it.warranty ? `<div class="text-[10px]">Warranty: ${escapeHtml(it.warranty)}</div>` : ''}
+                        <div class="text-[10px]">${it.qty} x ₹${it.rate.toFixed(2)}</div>
+                    </div>
+                    <div class="font-bold text-right">₹${it.amount.toFixed(2)}</div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="text-center border-b-2 border-dashed border-black pb-2 mb-2">
+                    <div class="text-sm font-extrabold uppercase">Sp Enterprise</div>
+                    <div class="text-xs font-bold">& নাড়ুর সাইবারক্যাফে</div>
+                    <div class="text-[10px] leading-tight mt-0.5">3 No Durganagar, near Bipin Bihari School<br>Chakdaha, Nadia, WB 741222</div>
+                </div>
+                <div class="text-[10px] space-y-0.5 border-b border-dashed border-black pb-2 mb-2">
+                    <div class="flex justify-between"><span>Bill No:</span><strong>${record.billNo}</strong></div>
+                    <div class="flex justify-between"><span>Date:</span><span>${formatDateTime(record.createdAtISO)}</span></div>
+                    <div class="flex justify-between"><span>Customer:</span><strong>${escapeHtml(record.customer.name)}</strong></div>
+                    <div class="flex justify-between"><span>Mobile:</span><span>+91 ${record.customer.mobile}</span></div>
+                    <div class="flex justify-between"><span>Payment:</span><span>${record.paymentMode}</span></div>
+                </div>
+                <div class="text-[10px] font-bold flex justify-between border-b border-black pb-1 mb-1">
+                    <span>ITEM / SERVICE</span><span>AMOUNT</span>
+                </div>
+                <div class="text-[11px] mb-2">${itemsHtml}</div>
+                <div class="text-[11px] space-y-0.5 border-t border-dashed border-black pt-2">
+                    <div class="flex justify-between"><span>Subtotal:</span><span>₹${record.subtotal.toFixed(2)}</span></div>
+                    ${record.extraDiscount > 0 ? `<div class="flex justify-between"><span>Discount:</span><span>-₹${record.extraDiscount.toFixed(2)}</span></div>` : ''}
+                    <div class="flex justify-between text-xs font-extrabold border-t border-black pt-1 mt-1">
+                        <span>TOTAL PAID:</span><span>₹${record.grandTotal.toFixed(2)}</span>
+                    </div>
+                </div>
+                ${record.warrantyNote ? `<div class="mt-2 pt-1 border-t border-dotted border-black text-[9px]"><strong>Note:</strong> ${escapeHtml(record.warrantyNote)}</div>` : ''}
+                <div class="mt-3 p-2 border-2 border-dashed border-black text-center rounded">
+                    <div class="text-[10px] font-bold uppercase">Next Purchase Coupon</div>
+                    <div class="text-sm font-extrabold tracking-widest my-0.5">${record.coupon.code}</div>
+                    <div class="text-[11px] font-bold">GET ${couponText}</div>
+                    <div class="text-[9px] mt-0.5">
+                        ${record.coupon.minPurchase > 0 ? `Min Bill: ₹${record.coupon.minPurchase} | ` : ''}Valid till: ${formatDateShort(record.coupon.expiryISO)}
+                    </div>
+                </div>
+                <div class="text-center text-[10px] mt-2 font-bold">Thank You! Visit Again 🙏</div>
+            `;
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        async function connectThermalPrinter() {
+            if (!('serial' in navigator)) {
+                showToast('Ei browser-e direct USB/Serial supported noy. Normal Print button use korun.', 'info');
+                return;
+            }
+            try {
+                serialPort = await navigator.serial.requestPort();
+                await serialPort.open({ baudRate: 9600 });
+                serialWriter = serialPort.writable.getWriter();
+                const btn = document.getElementById('thermal-status-btn');
+                const txt = document.getElementById('thermal-status-text');
+                btn.className = 'inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800';
+                txt.textContent = 'Thermal Connected';
+                showToast('Thermal Printer connected!', 'success');
+            } catch (err) {
+                showToast('Printer connect hoyni / cancelled', 'info');
+            }
+        }
+
+        async function printReceipt() {
+            if (serialWriter && currentReceiptRecord) {
+                try {
+                    const r = currentReceiptRecord;
+                    const enc = new TextEncoder();
+                    const couponText = r.coupon.discountType === 'percent' ? `${r.coupon.discountValue}% OFF` : `Rs.${r.coupon.discountValue} OFF`;
+                    let text = '\x1B\x40'; // ESC @ init
+                    text += '  SP ENTERPRISE & NARUR CYBERCAFE\n';
+                    text += '3 No Durganagar, Chakdaha, Nadia\n';
+                    text += '--------------------------------\n';
+                    text += `Bill: ${r.billNo}\n`;
+                    text += `Name: ${r.customer.name}\n`;
+                    text += `Mob : ${r.customer.mobile}\n`;
+                    text += '--------------------------------\n';
+                    r.items.forEach(it => {
+                        text += `${it.name}\n  ${it.qty} x ${it.rate.toFixed(2)} = Rs.${it.amount.toFixed(2)}\n`;
+                    });
+                    text += '--------------------------------\n';
+                    text += `TOTAL PAID: Rs.${r.grandTotal.toFixed(2)}\n`;
+                    text += `COUPON: ${r.coupon.code} (${couponText})\n`;
+                    text += `VALID TILL: ${formatDateShort(r.coupon.expiryISO)}\n`;
+                    text += '--------------------------------\n';
+                    text += '    Thank You! Visit Again\n\n\n\n';
+                    await serialWriter.write(enc.encode(text));
+                    showToast('Direct Thermal Print sent!', 'success');
+                    return;
+                } catch (e) {
+                    showToast('Direct print fail hoyeche, normal print khulche...', 'info');
+                }
+            }
+            window.print();
+        }
+
+        function shareCurrentBillWhatsApp() {
+            if (!currentReceiptRecord) return;
+            const r = currentReceiptRecord;
+            const couponText = r.coupon.discountType === 'percent'
+                ? `${r.coupon.discountValue}% OFF`
+                : `₹${r.coupon.discountValue} OFF`;
+            const itemLines = r.items.map(i => `• ${i.name} (${i.qty} x ₹${i.rate}) = ₹${i.amount.toFixed(2)}${i.warranty ? ` [${i.warranty}]` : ''}`).join('\n');
+            const msg = `*Sp Enterprise & নাড়ুর সাইবারক্যাফে*\n3 No Durganagar, near Bipin Bihari School, Chakdaha\n\n*Bill No:* ${r.billNo}\n*Date:* ${formatDateTime(r.createdAtISO)}\n*Customer:* ${r.customer.name}\n\n*Items:*\n${itemLines}\n\n*Total Paid:* ₹${r.grandTotal.toFixed(2)} (${r.paymentMode})\n\n🎁 *Next Purchase Coupon:* ${r.coupon.code}\n*Offer:* ${couponText}${r.coupon.minPurchase > 0 ? ` (Min bill ₹${r.coupon.minPurchase})` : ''}\n*Valid Till:* ${formatDateShort(r.coupon.expiryISO)}\n\nThank you! Visit again.`;
+            window.open(`https://wa.me/91${r.customer.mobile}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // --- Coupon Redeem ---
+        function handleRedeemSearch(e) {
+            e.preventDefault();
+            const q = document.getElementById('redeem-search-input').value.trim().toUpperCase();
+            const matches = records.filter(r => r.coupon.code.toUpperCase() === q || r.customer.mobile === q);
+            const container = document.getElementById('redeem-results');
+
+            if (matches.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Kono coupon pawa jayni: <strong>${escapeHtml(q)}</strong></div>`;
+                return;
+            }
+
+            container.innerHTML = matches.map(r => {
+                const status = getCouponStatus(r);
+                const badgeMap = {
+                    active: 'bg-emerald-100 text-emerald-800',
+                    redeemed: 'bg-blue-100 text-blue-800',
+                    expired: 'bg-rose-100 text-rose-800'
+                };
+                const offer = r.coupon.discountType === 'percent' ? `${r.coupon.discountValue}% OFF` : `₹${r.coupon.discountValue} OFF`;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-extrabold text-base text-indigo-700">${r.coupon.code}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${badgeMap[status]}">${status}</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-800">${escapeHtml(r.customer.name)} <span class="text-slate-500 font-mono text-xs">(+91 ${r.customer.mobile})</span></p>
+                            <p class="text-xs text-slate-600">Offer: <strong>${offer}</strong> ${r.coupon.minPurchase > 0 ? `| Min Bill: ₹${r.coupon.minPurchase}` : ''} | Valid till: ${formatDateShort(r.coupon.expiryISO)}</p>
+                            ${r.coupon.redeemed ? `<p class="text-[11px] text-blue-700 font-semibold">Redeemed on: ${formatDateTime(r.coupon.redeemedAtISO)}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${status === 'active' ? `<button onclick="redeemCoupon('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Redeem Now</button>` : ''}
+                            <button onclick="openReceiptById('${r.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">View Bill</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function redeemCoupon(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            if (!confirm(`Confirm: Coupon ${rec.coupon.code} redeem korte chan?`)) return;
+            rec.coupon.redeemed = true;
+            rec.coupon.redeemedAtISO = new Date().toISOString();
+            saveData();
+            showToast(`Coupon ${rec.coupon.code} redeemed!`, 'success');
+            document.getElementById('redeem-search-input').value = rec.coupon.code;
+            handleRedeemSearch(new Event('submit'));
+            renderHistoryTable();
+        }
+
+        // --- History & KPIs ---
+        function updateKPIs() {
+            const totalBills = records.length;
+            const totalSales = records.reduce((s, r) => s + (r.grandTotal || 0), 0);
+            const active = records.filter(r => getCouponStatus(r) === 'active').length;
+            const redeemed = records.filter(r => getCouponStatus(r) === 'redeemed').length;
+
+            document.getElementById('kpi-total-bills').textContent = totalBills;
+            document.getElementById('kpi-total-sales').textContent = `₹${totalSales.toFixed(0)}`;
+            document.getElementById('kpi-active-coupons').textContent = active;
+            document.getElementById('kpi-redeemed-coupons').textContent = redeemed;
+        }
+
+        function setHistoryFilter(filter, btnEl) {
+            historyFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(b => {
+                b.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            btnEl.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+            renderHistoryTable();
+        }
+
+        function renderHistoryTable() {
+            const q = (document.getElementById('history-search')?.value || '').trim().toLowerCase();
+            const tbody = document.getElementById('history-table-body');
+            if (!tbody) return;
+
+            const filtered = records.filter(r => {
+                const status = getCouponStatus(r);
+                if (historyFilter !== 'all' && status !== historyFilter) return false;
+                if (!q) return true;
+                return (
+                    r.billNo.toLowerCase().includes(q) ||
+                    r.coupon.code.toLowerCase().includes(q) ||
+                    r.customer.name.toLowerCase().includes(q) ||
+                    r.customer.mobile.includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">Kono record pawa jayni.</td></tr>`;
+                return;
+            }
+
+            const badgeMap = {
+                active: 'bg-emerald-100 text-emerald-800',
+                redeemed: 'bg-blue-100 text-blue-800',
+                expired: 'bg-rose-100 text-rose-800'
+            };
+
+            tbody.innerHTML = filtered.map(r => {
+                const status = getCouponStatus(r);
+                const summary = r.items.map(i => `${escapeHtml(i.name)} (${i.qty})`).join(', ');
+                const offer = r.coupon.discountType === 'percent' ? `${r.coupon.discountValue}%` : `₹${r.coupon.discountValue}`;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <div class="font-mono font-bold text-xs text-slate-900">${r.billNo}</div>
+                            <div class="text-[11px] text-slate-500">${formatDateShort(r.createdAtISO)}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-xs text-slate-900">${escapeHtml(r.customer.name)}</div>
+                            <div class="text-[11px] font-mono text-slate-500">${r.customer.mobile}</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-600 max-w-[200px] truncate" title="${summary}">${summary}</td>
+                        <td class="px-4 py-3 font-mono font-bold text-xs text-indigo-700">₹${r.grandTotal.toFixed(2)}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-mono font-bold text-xs text-slate-800">${r.coupon.code} <span class="text-slate-400 font-normal">(${offer})</span></div>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeMap[status]}">${status}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="openReceiptById('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Receipt</button>
+                            <button onclick="deleteRecord('${r.id}')" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Del</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openReceiptById(id) {
+            const rec = records.find(r => r.id === id);
+            if (rec) openReceiptModal(rec);
+        }
+
+        function deleteRecord(id) {
+            if (!confirm('Ei bill record delete korte chan?')) return;
+            records = records.filter(r => r.id !== id);
+            saveData();
+            renderHistoryTable();
+            showToast('Record deleted', 'info');
+        }
+
+        // --- CSV Export ---
+        function exportToCSV() {
+            if (records.length === 0) {
+                showToast('Export korar moto kono data nei', 'info');
+                return;
+            }
+            const headers = ['Bill No', 'Date', 'Customer Name', 'Mobile', 'Items', 'Subtotal', 'Extra Discount', 'Total Paid', 'Payment Mode', 'Coupon Code', 'Coupon Offer', 'Valid Till', 'Status'];
+            const rows = records.map(r => [
+                r.billNo,
+                formatDateTime(r.createdAtISO).replace(/,/g, ''),
+                `"${r.customer.name.replace(/"/g, '""')}"`,
+                r.customer.mobile,
+                `"${r.items.map(i => `${i.name} x${i.qty}`).join('; ').replace(/"/g, '""')}"`,
+                r.subtotal.toFixed(2),
+                r.extraDiscount.toFixed(2),
+                r.grandTotal.toFixed(2),
+                r.paymentMode,
+                r.coupon.code,
+                r.coupon.discountType === 'percent' ? `${r.coupon.discountValue}%` : `Rs.${r.coupon.discountValue}`,
+                formatDateShort(r.coupon.expiryISO),
+                getCouponStatus(r)
+            ]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sp_narur_bills_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV exported!', 'success');
+        }
+
+        // --- Local Backup / Restore Modal ---
+        function openCloudModal() {
+            document.getElementById('cloud-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+        function closeCloudModal() {
+            document.getElementById('cloud-modal').classList.add('hidden');
+        }
+
+        function downloadBackupJSON() {
+            const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sp_narur_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON downloaded!', 'success');
+        }
+
+        function restoreBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed)) {
+                        records = parsed;
+                        saveData();
+                        renderHistoryTable();
+                        closeCloudModal();
+                        showToast('Backup restored successfully!', 'success');
+                    } else {
+                        showToast('Invalid backup file', 'error');
+                    }
+                } catch {
+                    showToast('File read korte somossa hoyeche', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllDataConfirm() {
+            if (!confirm('SHOB bill & coupon delete hoye jabe! Nishchit?')) return;
+            records = [];
+            saveData();
+            renderHistoryTable();
+            closeCloudModal();
+            showToast('All local data cleared', 'info');
+        }
+
+        // --- Utility ---
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+    </script>
+</body>
+</html>
