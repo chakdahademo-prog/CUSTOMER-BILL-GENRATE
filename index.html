@@ -197,7 +197,7 @@
             <div class="p-3 border-t border-slate-800/80 bg-slate-950/40 space-y-2">
                 <div class="flex items-center justify-between text-[11px] px-2">
                     <span class="text-slate-400">POS Version</span>
-                    <span class="font-mono font-bold text-indigo-400">v2.6.1 Pro</span>
+                    <span class="font-mono font-bold text-indigo-400">v2.7 Pro</span>
                 </div>
                 <div class="flex items-center space-x-2 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px]">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -235,6 +235,12 @@
                         <i data-lucide="usb" class="w-3.5 h-3.5"></i>
                         <span id="header-thermal-text" class="hidden sm:inline">Connect USB</span>
                         <span class="sm:hidden">USB</span>
+                    </button>
+
+                    <!-- Quick Header Test Print (Thermal) -->
+                    <button type="button" onclick="testPrintThermal()" title="Send ESC/POS Test Print to Connected Thermal Printer" class="inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Test Print</span>
                     </button>
 
                     <button type="button" onclick="switchView('settings')" class="inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors">
@@ -558,7 +564,7 @@
                                     </div>
                                     <label class="flex items-center space-x-2 cursor-pointer text-xs text-slate-600 select-none">
                                         <input type="checkbox" id="auto-thermal-print-chk" onchange="saveThermalPrefs()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                        <span>Auto-print receipt after generating</span>
+                                        <span><strong>Auto Direct Thermal Print</strong> on Bill Generate</span>
                                     </label>
                                 </div>
 
@@ -668,9 +674,9 @@
                                         <i data-lucide="bluetooth-searching" class="w-3.5 h-3.5"></i>
                                         <span id="settings-bt-btn-text">Connect Bluetooth</span>
                                     </button>
-                                    <button type="button" onclick="testPrintBluetooth()" class="py-2 px-3 rounded-lg bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold flex items-center justify-center space-x-1.5">
+                                    <button type="button" onclick="testPrintThermal()" class="py-2 px-3 rounded-lg bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 text-xs font-bold flex items-center justify-center space-x-1.5">
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                                        <span>Test Print (BT)</span>
+                                        <span>Test Print (Thermal)</span>
                                     </button>
                                 </div>
                                 <p class="text-[10px] text-blue-800/80 leading-snug">
@@ -763,14 +769,18 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="p-4 bg-white border-t border-slate-200 grid grid-cols-2 gap-2.5 no-print">
-                <button type="button" onclick="printReceipt()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5">
+            <div class="p-4 bg-white border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 no-print">
+                <button type="button" onclick="directThermalPrintCurrent()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Direct Thermal Print</span>
+                </button>
+                <button type="button" onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs flex items-center justify-center space-x-1.5">
                     <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span id="modal-print-btn-label">Print Receipt</span>
+                    <span>Browser Print</span>
                 </button>
                 <button type="button" onclick="shareCurrentBillWhatsApp()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5">
                     <i data-lucide="message-circle" class="w-4 h-4"></i>
-                    <span>Share WhatsApp</span>
+                    <span>WhatsApp Bill</span>
                 </button>
             </div>
         </div>
@@ -1200,7 +1210,13 @@
             openReceiptModal(record);
 
             if (prefs.autoPrint) {
-                setTimeout(() => printReceipt(), 400);
+                setTimeout(() => {
+                    if (isThermalConnected()) {
+                        directThermalPrintRecord(record);
+                    } else {
+                        showToast('Auto-print: Connect Bluetooth/USB for direct print', 'info');
+                    }
+                }, 350);
             }
 
             // Reset form
@@ -1325,9 +1341,8 @@
                             <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badge[st]}">${st}</span>
                         </td>
                         <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                            <button type="button" onclick="openReceiptById('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Receipt</button>
-                            <button type="button" onclick="shareRecordWhatsApp('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold">WA</button>
-                            <button type="button" onclick="requestDeleteRecord('${r.id}')" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Del</button>
+                            <button type="button" onclick="directPrintById('${r.id}')" title="Direct Thermal Print" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-bold">Direct Print</button>
+                            <button type="button" onclick="openReceiptById('${r.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Receipt</button>
                         </td>
                     </tr>
                 `;
@@ -1383,20 +1398,20 @@
                             ${r.coupon.redeemed ? `<p class="text-[11px] text-blue-700 font-semibold">Redeemed on: ${formatDateTime(r.coupon.redeemedAtISO)}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            ${st === 'active' ? `<button type="button" onclick="requestRedeemCoupon('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Redeem Now</button>` : ''}
-                            <button type="button" onclick="openReceiptById('${r.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">View Bill</button>
+                            ${st === 'active' ? `<button type="button" onclick="redeemCoupon('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Redeem Now</button>` : ''}
+                            <button type="button" onclick="openReceiptById('${r.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">View Bill</button>
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function requestRedeemCoupon(id) {
+        function redeemCoupon(id) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
             openConfirmModal(
-                `Redeem ${rec.coupon.code}?`,
-                `Mark this coupon as redeemed for ${rec.customer.name}?`,
+                `Redeem Coupon ${rec.coupon.code}?`,
+                `Mark coupon for ${rec.customer.name} as used.`,
                 'Redeem Now',
                 () => {
                     rec.coupon.redeemed = true;
@@ -1410,7 +1425,7 @@
             );
         }
 
-        // --- Receipt Modal & Printing ---
+        // --- Receipt Modal ---
         function openReceiptById(id) {
             const rec = records.find(r => r.id === id);
             if (rec) openReceiptModal(rec);
@@ -1418,6 +1433,7 @@
 
         function openReceiptModal(record) {
             currentReceiptRecord = record;
+            const container = document.getElementById('printable-receipt');
             applyPaperSizeCSS(prefs.paperSize);
 
             const couponText = record.coupon.discountType === 'percent'
@@ -1435,7 +1451,7 @@
                 </div>
             `).join('');
 
-            document.getElementById('printable-receipt').innerHTML = `
+            container.innerHTML = `
                 <div class="text-center border-b-2 border-dashed border-black pb-2 mb-2">
                     <div class="text-sm font-extrabold uppercase">Sp Enterprise</div>
                     <div class="text-xs font-bold">& নাড়ুর সাইবারক্যাফে</div>
@@ -1468,11 +1484,10 @@
                         ${record.coupon.minPurchase > 0 ? `Min Bill: ₹${record.coupon.minPurchase} | ` : ''}Valid till: ${formatDateShort(record.coupon.expiryISO)}
                     </div>
                 </div>
-                <div class="text-center text-[10px] mt-2 font-bold">Thank You! Visit Again</div>
+                <div class="text-center text-[10px] mt-2 font-bold">Thank You! Visit Again 🙏</div>
             `;
 
             document.getElementById('receipt-modal').classList.remove('hidden');
-            updatePrinterRouteUI();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1480,48 +1495,179 @@
             document.getElementById('receipt-modal').classList.add('hidden');
         }
 
-        // --- Shared ESC/POS Builder & Printer Route UI ---
+        // --- Thermal Printer UI Sync ---
         function updatePrinterRouteUI() {
             const btConnected = !!(btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic);
             const usbConnected = !!serialWriter;
 
-            // Header Bluetooth badge
-            const btBadge = document.getElementById('header-bt-badge');
-            const btText = document.getElementById('header-bt-text');
-            if (btBadge && btText) {
-                if (btConnected) {
-                    btBadge.className = 'inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors';
-                    btText.textContent = `BT: ${btDevice.name || 'Connected'} (Disconnect)`;
-                } else {
-                    btBadge.className = 'inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors';
-                    btText.textContent = 'Connect Bluetooth';
-                }
-            }
-
-            // Settings Bluetooth panel
+            const hBtBadge = document.getElementById('header-bt-badge');
+            const hBtText = document.getElementById('header-bt-text');
             const sBtStatus = document.getElementById('settings-bt-status');
             const sBtBtnText = document.getElementById('settings-bt-btn-text');
-            const sBtBtn = document.getElementById('settings-bt-connect-btn');
-            if (sBtStatus && sBtBtnText && sBtBtn) {
-                if (btConnected) {
-                    sBtStatus.textContent = btDevice.name || 'Connected';
+
+            if (btConnected) {
+                const name = btDevice.name || 'Thermal';
+                if (hBtBadge) hBtBadge.className = 'inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors';
+                if (hBtText) hBtText.textContent = `BT: ${name} (Disconnect)`;
+                if (sBtStatus) {
+                    sBtStatus.textContent = `Connected: ${name}`;
                     sBtStatus.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
-                    sBtBtnText.textContent = 'Disconnect Bluetooth';
-                    sBtBtn.className = 'py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center space-x-1.5';
-                } else {
+                }
+                if (sBtBtnText) sBtBtnText.textContent = 'Disconnect Bluetooth';
+            } else {
+                if (hBtBadge) hBtBadge.className = 'inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors';
+                if (hBtText) hBtText.textContent = 'Connect Bluetooth';
+                if (sBtStatus) {
                     sBtStatus.textContent = 'Disconnected';
                     sBtStatus.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700';
-                    sBtBtnText.textContent = 'Connect Bluetooth';
-                    sBtBtn.className = 'py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center space-x-1.5';
                 }
+                if (sBtBtnText) sBtBtnText.textContent = 'Connect Bluetooth';
             }
 
-            // Receipt Modal Print Button Label
+            // Receipt Modal Print Button Label (optional compatibility)
             const modalPrintLbl = document.getElementById('modal-print-btn-label');
             if (modalPrintLbl) {
-                if (btConnected) modalPrintLbl.textContent = 'Print via Bluetooth';
-                else if (usbConnected) modalPrintLbl.textContent = 'Print via USB';
-                else modalPrintLbl.textContent = 'Browser Print';
+                if (btConnected) modalPrintLbl.textContent = 'Direct Print (BT)';
+                else if (usbConnected) modalPrintLbl.textContent = 'Direct Print (USB)';
+                else modalPrintLbl.textContent = 'Direct Thermal Print';
+            }
+        }
+
+        function isThermalConnected() {
+            const btConnected = !!(btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic);
+            const usbConnected = !!serialWriter;
+            return btConnected || usbConnected;
+        }
+
+        function padLeftRight(left, right, width) {
+            const l = String(left || '').replace(/[^\x20-\x7E]/g, '');
+            const r = String(right || '').replace(/[^\x20-\x7E]/g, '');
+            const gap = Math.max(1, width - l.length - r.length);
+            if (l.length + r.length + 1 > width) {
+                const maxL = Math.max(0, width - r.length - 1);
+                return l.slice(0, maxL) + ' ' + r;
+            }
+            return l + ' '.repeat(gap) + r;
+        }
+
+        function buildEscPosReceiptText(r) {
+            const width = prefs.paperSize === '58mm' ? 32 : 48;
+            const sep = '-'.repeat(width) + '\n';
+            const dsep = '='.repeat(width) + '\n';
+            const clean = s => String(s || '').replace(/[^\x20-\x7E]/g, '');
+            const couponText = r.coupon.discountType === 'percent' ? `${r.coupon.discountValue}% OFF` : `Rs.${r.coupon.discountValue} OFF`;
+
+            const INIT = '\x1B\x40';
+            const ALIGN_CENTER = '\x1B\x61\x01';
+            const ALIGN_LEFT = '\x1B\x61\x00';
+            const BOLD_ON = '\x1B\x45\x01';
+            const BOLD_OFF = '\x1B\x45\x00';
+            const CUT = '\x1D\x56\x41\x03';
+
+            let out = INIT;
+            out += ALIGN_CENTER + BOLD_ON;
+            out += 'SP ENTERPRISE\n';
+            out += '& NARUR CYBERCAFE\n';
+            out += BOLD_OFF;
+            out += '3 No Durganagar, Chakdaha\n';
+            out += 'Nadia, WB 741222\n';
+            out += dsep;
+
+            out += ALIGN_LEFT;
+            out += padLeftRight('Bill No:', r.billNo, width) + '\n';
+            out += padLeftRight('Date:', formatDateShort(r.createdAtISO), width) + '\n';
+            out += padLeftRight('Customer:', clean(r.customer.name), width) + '\n';
+            out += padLeftRight('Mobile:', '+91 ' + r.customer.mobile, width) + '\n';
+            out += padLeftRight('Payment:', r.paymentMode, width) + '\n';
+            out += sep;
+            out += BOLD_ON + padLeftRight('ITEM', 'AMT', width) + '\n' + BOLD_OFF;
+            out += sep;
+
+            r.items.forEach(it => {
+                out += clean(it.name) + '\n';
+                if (it.warranty) out += '  W: ' + clean(it.warranty) + '\n';
+                out += padLeftRight(`  ${it.qty} x Rs.${it.rate.toFixed(2)}`, `Rs.${it.amount.toFixed(2)}`, width) + '\n';
+            });
+
+            out += sep;
+            out += padLeftRight('Subtotal:', `Rs.${r.subtotal.toFixed(2)}`, width) + '\n';
+            if (r.extraDiscount > 0) {
+                out += padLeftRight('Discount:', `-Rs.${r.extraDiscount.toFixed(2)}`, width) + '\n';
+            }
+            out += BOLD_ON + padLeftRight('TOTAL PAID:', `Rs.${r.grandTotal.toFixed(2)}`, width) + '\n' + BOLD_OFF;
+            if (r.warrantyNote) {
+                out += sep + 'Note: ' + clean(r.warrantyNote) + '\n';
+            }
+
+            out += '\n' + ALIGN_CENTER;
+            out += dsep;
+            out += BOLD_ON + 'NEXT PURCHASE COUPON\n';
+            out += r.coupon.code + '\n';
+            out += 'GET ' + couponText + '\n' + BOLD_OFF;
+            if (r.coupon.minPurchase > 0) out += `Min Bill: Rs.${r.coupon.minPurchase}\n`;
+            out += 'Valid Till: ' + formatDateShort(r.coupon.expiryISO) + '\n';
+            out += dsep;
+            out += 'Thank You! Visit Again\n\n\n\n';
+            out += CUT;
+            return out;
+        }
+
+        async function sendRawEscPos(text) {
+            if (btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic) {
+                await writeBluetoothChunked(text);
+                return 'Bluetooth';
+            }
+            if (serialWriter) {
+                await serialWriter.write(new TextEncoder().encode(text));
+                return 'USB';
+            }
+            return null;
+        }
+
+        async function directThermalPrintRecord(record) {
+            if (!record) return;
+            if (!isThermalConnected()) {
+                showToast('Please connect a Bluetooth (e.g. MPT-II) or USB thermal printer first.', 'info');
+                return;
+            }
+            try {
+                const via = await sendRawEscPos(buildEscPosReceiptText(record));
+                showToast(`Direct printed ${record.billNo} via ${via}!`, 'success');
+            } catch (err) {
+                showToast(`Direct print failed: ${err.message || 'Check printer connection'}`, 'error');
+            }
+        }
+
+        function directThermalPrintCurrent() {
+            directThermalPrintRecord(currentReceiptRecord);
+        }
+
+        function directPrintById(id) {
+            const rec = records.find(r => r.id === id);
+            if (rec) directThermalPrintRecord(rec);
+        }
+
+        async function testPrintThermal() {
+            if (!isThermalConnected()) {
+                showToast('Please connect a Bluetooth (MPT-II) or USB thermal printer first.', 'info');
+                return;
+            }
+            const width = prefs.paperSize === '58mm' ? 32 : 48;
+            const sep = '-'.repeat(width) + '\n';
+            const testText =
+                '\x1B\x40\x1B\x61\x01\x1B\x45\x01' +
+                'SP ENTERPRISE\n& NARUR CYBERCAFE\n' +
+                '\x1B\x45\x00' + sep +
+                'DIRECT THERMAL TEST PRINT OK!\n' +
+                `Paper: ${prefs.paperSize} (${width} chars/line)\n` +
+                sep +
+                '3 No Durganagar, Chakdaha\nNadia, WB 741222\n\n\n\n' +
+                '\x1D\x56\x41\x03';
+            try {
+                const via = await sendRawEscPos(testText);
+                showToast(`Test print sent via ${via}!`, 'success');
+            } catch (err) {
+                showToast('Thermal test print failed', 'error');
             }
         }
 
@@ -1687,23 +1833,9 @@
 
         // --- Smart Print Route: Bluetooth -> USB Serial -> Browser Print ---
         async function printReceipt() {
-            if (btDevice && btDevice.gatt && btDevice.gatt.connected && btCharacteristic && currentReceiptRecord) {
-                try {
-                    await writeBluetoothChunked(buildEscPosReceiptText(currentReceiptRecord));
-                    showToast('Printed via Bluetooth!', 'success');
-                    return;
-                } catch (e) {
-                    showToast('Bluetooth print failed, trying fallback...', 'error');
-                }
-            }
-            if (serialWriter && currentReceiptRecord) {
-                try {
-                    await serialWriter.write(new TextEncoder().encode(buildEscPosReceiptText(currentReceiptRecord)));
-                    showToast('Printed via USB!', 'success');
-                    return;
-                } catch (e) {
-                    showToast('USB print failed, opening browser print...', 'info');
-                }
+            if (isThermalConnected() && currentReceiptRecord) {
+                await directThermalPrintRecord(currentReceiptRecord);
+                return;
             }
             window.print();
         }
